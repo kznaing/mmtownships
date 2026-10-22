@@ -96,6 +96,33 @@
       font-weight: 600;
     }
 
+    .section-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    #clear-selected {
+      padding: 2px 8px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      background: #fff;
+      color: #333;
+      font-size: 11px;
+      font-weight: 400;
+      cursor: pointer;
+    }
+
+    #clear-selected:hover:not(:disabled) {
+      background: #f0f0f0;
+    }
+
+    #clear-selected:disabled {
+      color: #aaa;
+      cursor: default;
+    }
+
     #picker {
       max-height: 38vh;
       overflow-y: auto;
@@ -218,16 +245,19 @@
       color: #555;
     }
 
-    .hint {
-      margin: 10px 0 0;
-      color: #666;
-      font-size: 12px;
+    .legend-remove {
+      margin-left: auto;
+      padding: 0 2px;
+      border: 0;
+      background: transparent;
+      color: #999;
+      font-size: 15px;
+      line-height: 1;
+      cursor: pointer;
     }
 
-    .hint code {
-      background: #f1f1f1;
-      padding: 1px 3px;
-      border-radius: 3px;
+    .legend-remove:hover {
+      color: #b00020;
     }
 
     .popup-title {
@@ -270,15 +300,12 @@
       </div>
 
       <div class="section">
-        <div class="section-title">Shown</div>
+        <div class="section-title section-title-row">
+          <span>Shown</span>
+          <button id="clear-selected" type="button" disabled>Clear all</button>
+        </div>
         <ul id="legend"></ul>
       </div>
-
-      <p class="hint">
-        You can also use <code>?TS_PCODE=MMR017008</code>, comma-separated
-        (<code>?TS_PCODE=MMR017008,MMR017013</code>), or repeated
-        (<code>?TS_PCODE=MMR017008&amp;TS_PCODE=MMR017013</code>).
-      </p>
     </div>
   </div>
 
@@ -310,6 +337,9 @@
     const statusEl = document.getElementById("status");
     const legendEl = document.getElementById("legend");
     const pickerEl = document.getElementById("picker");
+    const clearSelectedEl = document.getElementById("clear-selected");
+
+    clearSelectedEl.addEventListener("click", clearAllSelected);
 
     panelToggleEl.addEventListener("click", () => {
       const collapsed = panelEl.classList.toggle("collapsed");
@@ -338,6 +368,8 @@
     }
 
     function updateStatus(errorMessage) {
+      clearSelectedEl.disabled = selected.size === 0;
+
       if (errorMessage) {
         const suffix = selected.size > 0
           ? " Showing " + selected.size + " township(s)."
@@ -430,6 +462,15 @@
         nameEl.textContent = name;
         item.appendChild(nameEl);
       }
+
+      const removeButton = document.createElement("button");
+      removeButton.type = "button";
+      removeButton.className = "legend-remove";
+      removeButton.title = "Remove " + code;
+      removeButton.setAttribute("aria-label", "Remove " + (name || code));
+      removeButton.textContent = "\u00D7";
+      removeButton.addEventListener("click", () => removeTownship(code));
+      item.appendChild(removeButton);
 
       legendEl.appendChild(item);
       updateLegendPlaceholder();
@@ -544,6 +585,10 @@
       updateCounts();
       updateStatus();
       syncUrl();
+    }
+
+    function clearAllSelected() {
+      [...selected.keys()].forEach((code) => removeTownship(code));
     }
 
     async function handleToggle(checkbox) {
