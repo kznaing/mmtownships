@@ -378,16 +378,6 @@
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     }).addTo(map);
 
-    const lightLayer = L.tileLayer(
-      "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
-      {
-        subdomains: "abcd",
-        maxZoom: 20,
-        attribution:
-          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
-      }
-    );
-
     const satelliteLayer = L.tileLayer(
       "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
       {
@@ -410,7 +400,6 @@
     L.control.layers(
       {
         "OpenStreetMap": osmLayer,
-        "Light (CARTO Positron)": lightLayer,
         "Satellite (Esri)": satelliteLayer,
         "Topographic (OpenTopoMap)": topoLayer,
         "None": blankLayer
