@@ -17,6 +17,10 @@
       margin: 0;
     }
 
+    #map.no-basemap {
+      background: #ffffff;
+    }
+
     body {
       font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
     }
@@ -368,11 +372,79 @@
 
     const map = L.map("map").setView(MAP_CENTER, MAP_ZOOM);
 
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    const osmLayer = L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 19,
       attribution:
         '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
     }).addTo(map);
+
+    const lightLayer = L.tileLayer(
+      "https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png",
+      {
+        subdomains: "abcd",
+        maxZoom: 20,
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+      }
+    );
+
+    const satelliteLayer = L.tileLayer(
+      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      {
+        maxZoom: 19,
+        attribution:
+          "Tiles &copy; Esri &mdash; Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community"
+      }
+    );
+
+    const topoLayer = L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", {
+      maxZoom: 17,
+      attribution:
+        'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, <a href="http://viewfinderpanoramas.org">SRTM</a> | Map style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a>'
+    });
+
+    const blankLayer = L.layerGroup();
+    const countryBoundaryGroup = L.layerGroup().addTo(map);
+    let countryBoundaryLayer = null;
+
+    L.control.layers(
+      {
+        "OpenStreetMap": osmLayer,
+        "Light (CARTO Positron)": lightLayer,
+        "Satellite (Esri)": satelliteLayer,
+        "Topographic (OpenTopoMap)": topoLayer,
+        "None": blankLayer
+      },
+      {
+        "Country boundary": countryBoundaryGroup
+      },
+      { position: "topleft" }
+    ).addTo(map);
+
+    function getCountryBoundaryStyle() {
+      const isBlank = map.hasLayer(blankLayer);
+      return {
+        color: "#1f2937",
+        weight: 2,
+        opacity: 0.75,
+        fill: isBlank,
+        fillColor: "#fef9c3",
+        fillOpacity: isBlank ? 1 : 0
+      };
+    }
+
+    map.on("baselayerchange", (event) => {
+      map.getContainer().classList.toggle("no-basemap", event.layer === blankLayer);
+      if (countryBoundaryLayer) {
+        countryBoundaryLayer.setStyle(getCountryBoundaryStyle());
+      }
+    });
+
+    map.on("overlayadd", (event) => {
+      if (event.layer === countryBoundaryGroup && countryBoundaryLayer) {
+        countryBoundaryLayer.bringToBack();
+      }
+    });
 
     const boundaryGroup = L.featureGroup().addTo(map);
     const selected = new Map();
@@ -744,8 +816,26 @@
       updateCounts();
     }
 
+    async function loadCountryBoundary() {
+      try {
+        const response = await fetch("mmboundary.json", { cache: "no-store" });
+        if (!response.ok) {
+          throw new Error("HTTP " + response.status);
+        }
+        const geojson = await response.json();
+        countryBoundaryLayer = L.geoJSON(geojson, {
+          interactive: false,
+          style: getCountryBoundaryStyle()
+        }).addTo(countryBoundaryGroup);
+        countryBoundaryLayer.bringToBack();
+      } catch (error) {
+        console.warn("Could not load country boundary:", error);
+      }
+    }
+
     async function init() {
       updateLegendPlaceholder();
+      loadCountryBoundary();
       let indexError = null;
 
       try {
